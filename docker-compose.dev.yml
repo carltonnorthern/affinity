@@ -1,0 +1,33 @@
+version: '3.8'
+
+# Development override - use this with: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  backend:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+
+  celery-worker:
+    command: celery -A app.workers worker --loglevel=debug
+    volumes:
+      - ./backend:/app
+
+  celery-beat:
+    command: celery -A app.workers beat --loglevel=debug
+    volumes:
+      - ./backend:/app
+
+  # Use Vite dev server instead of nginx in development
+  frontend-dev:
+    image: node:20-alpine
+    container_name: media-rec-frontend-dev
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
